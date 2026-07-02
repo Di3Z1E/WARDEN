@@ -7,7 +7,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
-### v0.7.0 — Infrastructure Management (in development)
+Remaining v0.7 Infrastructure Management items — IPMI/iDRAC, vSphere/ESXi, Docker, Active Directory (LDAP) browser, and the multi-user WARDEN Server — are planned for subsequent 0.7.x releases.
+
+---
+
+## [0.7.0] — 2026-07-02
+
+Opens the **Infrastructure Management** milestone.
+
+### Added
 
 #### Hardware & Software Inventory Collector
 - **Collect snapshots** — `cmd_collect_inventory` gathers a hardware profile (hostname, manufacturer/model, OS + version, CPU + core count, RAM, disks) and the full installed-software list from a machine over SSH. Windows uses CIM + the registry uninstall keys (fast, side-effect free — no `Win32_Product`); Linux uses `/proc`, `/sys`, `lsblk`, and `dpkg-query`/`rpm`.
@@ -16,6 +24,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - 5 new Tauri commands: `cmd_collect_inventory`, `cmd_list_inventory_snapshots`, `cmd_get_inventory_snapshot`, `cmd_delete_inventory_snapshot`, `cmd_diff_inventory_snapshots`.
 - New **Assets** panel (Admin/Operator) in the header: machine picker, Collect Now, snapshot list, hardware grid, searchable software table, and a side-by-side diff view.
 - Audit event `INV_COLLECT_SNAPSHOT`.
+
+### Fixed
+- **Standalone launch / `ERR_CONNECTION_REFUSED`** — regenerated the production bundle through the Tauri CLI so `warden.exe` and the NSIS/MSI installers embed the frontend and load it via `tauri://localhost` instead of the dev server. The previously shipped installers were stale (v0.1.0). Documented the two supported launch paths (`npm run tauri dev` vs. `npm run tauri build`).
+- **Docs** — corrected the app-data path to `%APPDATA%\com.stratza.warden\`.
 
 ---
 

@@ -26,7 +26,7 @@
 **WARDEN** is a native Windows desktop application that consolidates IT infrastructure management into a single, secure interface. It replaces the fragmented toolset of `mstsc.exe`, standalone SSH clients, browser tabs, and credential spreadsheets with one coherent console built on hardened security principles.
 
 > [!NOTE]
-> **0.6.0: Network Visibility.** This release adds HTTP/HTTPS endpoint health monitoring with body-match checks, a live subnet scanner that streams discovered hosts and imports them into inventory in one click, and credential expiry tracking with dashboard alerts. Built on top of the full v0.5.0 feature set: MFA/TOTP, SSH key management, script automation, certificate monitoring, live SSH session panels, and per-machine TCP liveness monitoring.
+> **0.7.0: Infrastructure Management (opening).** Introduces the hardware & software inventory collector — pull a full hardware profile and installed-software list from any machine over SSH, keep timestamped snapshots, and diff two snapshots to see exactly what changed. This release also folds in the 0.6.1 hardening pass (password-reset fix, tamper-evident audit chain now covering target/detail, Operator/Admin gating on network recon, and a background liveness-monitor daemon that alerts even when the panel is closed). Built on the full v0.6 feature set: HTTP/subnet monitoring, MFA/TOTP, SSH key management, script automation, certificate monitoring, and live SSH session panels.
 
 ---
 
@@ -246,7 +246,8 @@ All roles can edit their own username and password via **My Account** (click you
 | **v0.5** | Security: MFA/TOTP, SSH key management | ✅ Shipped |
 | **v0.6** | Network visibility: HTTP monitor, subnet scanner, credential expiry | ✅ Shipped |
 | **v0.6.1** | Hardening: password-reset fix, audit-chain coverage, recon RBAC, background monitor daemon | ✅ Shipped |
-| **v0.7** | Infrastructure management: hardware/software inventory collector (+ snapshots & diff), IPMI, vSphere, Docker, LDAP, multi-user server | 🔄 In progress |
+| **v0.7.0** | Infrastructure management (opened): hardware/software inventory collector with snapshots & diff | ✅ Shipped |
+| **v0.7.x** | Infrastructure management (continued): IPMI/iDRAC, vSphere, Docker, LDAP/AD browser, multi-user server | 🔄 In progress |
 
 ---
 
