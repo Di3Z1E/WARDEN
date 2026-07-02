@@ -184,7 +184,12 @@ bundle/nsis/WARDEN_0.7.0_x64-setup.exe       <- NSIS installer
 bundle/msi/WARDEN_0.7.0_x64_en-US.msi        <- MSI package
 ```
 
-App data is stored in `%APPDATA%\com.warden.app\`. The portable exe is fully self-contained; copy it to any Windows 10/11 machine and run.
+App data is stored in `%APPDATA%\com.stratza.warden\`. The portable exe is fully self-contained; copy it to any Windows 10/11 machine and run.
+
+> **"localhost refused to connect / ERR_CONNECTION_REFUSED" on launch?**
+> That means you launched a *development* build with no Vite dev server running — the WebView is trying to reach `http://localhost:1420`. Use one of the two supported launch paths:
+> - **Development:** run `npm run tauri dev` from the project root (this starts Vite *and* the app together). Don't double-click a `target/debug/warden.exe` on its own.
+> - **Standalone:** run `npm run tauri build`, then launch `src-tauri/target/release/warden.exe` (or install from `bundle/nsis/…-setup.exe`). This build embeds the frontend and never touches localhost.
 
 </details>
 
