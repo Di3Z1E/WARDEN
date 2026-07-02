@@ -473,7 +473,11 @@ export default function LoginModal() {
                     <CheckCircle className="w-12 h-12 text-success" />
                   </div>
                   <p className="text-sm font-semibold text-gray-200">Password reset successfully</p>
-                  <p className="text-xs text-muted">You can now sign in with your new password.</p>
+                  <p className="text-xs text-muted">
+                    You can now sign in with your new password. If two-factor authentication was
+                    enabled on this account, it has been turned off — you can re-enable it from
+                    My Account.
+                  </p>
                   <button
                     onClick={goBack}
                     className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm py-2.5 rounded-lg transition-colors font-medium mt-2"
@@ -495,7 +499,7 @@ export default function LoginModal() {
             <span className="w-1.5 h-1.5 rounded-full bg-success status-dot-blink" />
             SYSTEM ONLINE
           </div>
-          <span className="font-mono tracking-wider">v0.7.1</span>
+          <span className="font-mono tracking-wider">v0.7.2</span>
           <span className="font-mono tabular-nums">
             {time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </span>

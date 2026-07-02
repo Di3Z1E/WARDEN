@@ -1,7 +1,9 @@
+use rusqlite::OptionalExtension;
 use serde::Serialize;
 use tauri::State;
 
 use crate::{
+    audit::{self, AuditResult},
     error::{CmdError, CmdResult},
     AppState,
 };
@@ -310,20 +312,47 @@ pub async fn cmd_verify_os_and_reset_password(
         .map_err(|e| CmdError { code: "INTERNAL_ERROR", message: e.to_string() })?;
 
     let db = state.db.lock().unwrap();
-    let rows = db
-        .execute(
-            "UPDATE app_users SET password_hash = ?1, updated_at = datetime('now') \
-             WHERE username = ?2 AND role = 'Admin'",
-            rusqlite::params![new_hash, warden_username],
+
+    // Locate the target admin and any stored MFA secret. A user recovering a
+    // forgotten password may also have lost their authenticator device, so the
+    // reset clears MFA to avoid a second lockout.
+    let existing: Option<(String, Option<String>)> = db
+        .query_row(
+            "SELECT id, mfa_secret_ref FROM app_users WHERE username = ?1 AND role = 'Admin'",
+            rusqlite::params![warden_username],
+            |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
         )
+        .optional()
         .map_err(|e| CmdError { code: "DB_ERROR", message: e.to_string() })?;
 
-    if rows == 0 {
-        return Err(CmdError {
-            code: "NOT_FOUND",
-            message: format!("Admin user '{}' not found", warden_username),
-        });
+    let (user_id, mfa_ref) = existing.ok_or_else(|| CmdError {
+        code: "NOT_FOUND",
+        message: format!("Admin user '{}' not found", warden_username),
+    })?;
+
+    // Reset the password and disable MFA in a single update.
+    db.execute(
+        "UPDATE app_users \
+         SET password_hash = ?1, mfa_secret_ref = NULL, mfa_enabled = 0, updated_at = datetime('now') \
+         WHERE id = ?2",
+        rusqlite::params![new_hash, user_id],
+    )
+    .map_err(|e| CmdError { code: "DB_ERROR", message: e.to_string() })?;
+
+    // Drop the orphaned TOTP secret from the OS credential vault, if any.
+    if let Some(vault_ref) = mfa_ref {
+        crate::vault::delete(&vault_ref).ok();
     }
+
+    audit::log(
+        &db,
+        &warden_username,
+        "AUTH_PASSWORD_RESET",
+        Some(&user_id),
+        AuditResult::Ok,
+        Some("Password reset via Windows verification; MFA disabled"),
+    )
+    .ok();
 
     Ok(())
 }

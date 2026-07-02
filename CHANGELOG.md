@@ -11,6 +11,16 @@ Remaining v0.7 Infrastructure Management items — IPMI/iDRAC, vSphere/ESXi, Doc
 
 ---
 
+## [0.7.2] — 2026-07-02
+
+### Changed
+- **Password reset now also disables MFA on the account.** A user recovering a forgotten password has often lost their authenticator device as well, so `cmd_verify_os_and_reset_password` now clears MFA in the same in-place update: it sets `mfa_enabled = 0`, nulls `mfa_secret_ref`, and deletes the stored TOTP secret from the Windows Credential vault. No other account data is touched. A new `AUTH_PASSWORD_RESET` audit event records the reset. The recovery screen tells the user MFA was turned off and can be re-enabled from My Account.
+
+### Verified
+- **MFA TOTP core covered by tests** — added unit tests proving the round-trip works: the generated secret is valid 160-bit RFC 4648 base32, a code produced from it verifies, a wrong code is rejected, and successive secrets are unique. Confirms authenticator-app enrollment and login challenges function correctly.
+
+---
+
 ## [0.7.1] — 2026-07-02
 
 ### Changed

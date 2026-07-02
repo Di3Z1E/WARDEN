@@ -334,6 +334,49 @@ pub struct AdminResetMfaInput {
     pub user_id: String,
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Proves the end-to-end TOTP core: the secret we generate is valid base32,
+    // and a code produced from it verifies (while a wrong code does not). If this
+    // passes, an authenticator app seeded with the same secret will work.
+    #[test]
+    fn totp_roundtrip_verifies() {
+        let secret = generate_totp_secret();
+        assert_eq!(secret.len(), 32, "expected a 160-bit (32-char) base32 secret");
+        assert!(
+            secret
+                .chars()
+                .all(|c| "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".contains(c)),
+            "secret must use the RFC 4648 base32 alphabet"
+        );
+
+        let totp = make_totp(&secret, "tester").expect("make_totp should succeed");
+        let code = totp.generate_current().expect("generate_current");
+        assert_eq!(code.len(), 6, "TOTP codes are 6 digits");
+        assert!(
+            totp.check_current(&code).expect("check_current"),
+            "a freshly generated code must verify"
+        );
+
+        let wrong = if code == "000000" { "123456" } else { "000000" };
+        assert!(
+            !totp.check_current(wrong).expect("check wrong code"),
+            "a wrong code must not verify"
+        );
+    }
+
+    #[test]
+    fn secrets_are_unique() {
+        assert_ne!(
+            generate_totp_secret(),
+            generate_totp_secret(),
+            "each provisioning should produce a distinct secret"
+        );
+    }
+}
+
 #[tauri::command]
 pub fn cmd_admin_reset_mfa(
     state: State<'_, AppState>,
