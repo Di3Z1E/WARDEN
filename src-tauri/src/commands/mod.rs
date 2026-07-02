@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod certs;
+pub mod collector;
 pub mod config;
 pub mod http_monitor;
 pub mod iam;

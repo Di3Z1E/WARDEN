@@ -7,6 +7,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### v0.7.0 — Infrastructure Management (in development)
+
+#### Hardware & Software Inventory Collector
+- **Collect snapshots** — `cmd_collect_inventory` gathers a hardware profile (hostname, manufacturer/model, OS + version, CPU + core count, RAM, disks) and the full installed-software list from a machine over SSH. Windows uses CIM + the registry uninstall keys (fast, side-effect free — no `Win32_Product`); Linux uses `/proc`, `/sys`, `lsblk`, and `dpkg-query`/`rpm`.
+- **Timestamped history** — every collection is stored in the new `inventory_snapshots` table (migration 5); up to 50 snapshots per machine are listed newest-first.
+- **Snapshot diff** — `cmd_diff_inventory_snapshots` compares two snapshots and reports installed / removed / version-changed packages and changed hardware fields.
+- 5 new Tauri commands: `cmd_collect_inventory`, `cmd_list_inventory_snapshots`, `cmd_get_inventory_snapshot`, `cmd_delete_inventory_snapshot`, `cmd_diff_inventory_snapshots`.
+- New **Assets** panel (Admin/Operator) in the header: machine picker, Collect Now, snapshot list, hardware grid, searchable software table, and a side-by-side diff view.
+- Audit event `INV_COLLECT_SNAPSHOT`.
+
 ---
 
 ## [0.6.1] — 2026-07-02

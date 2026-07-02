@@ -110,6 +110,7 @@ export type ModalType =
   | "monitoring"
   | "http-monitor"
   | "scanner"
+  | "inventory-collector"
   | null;
 
 interface UiState {

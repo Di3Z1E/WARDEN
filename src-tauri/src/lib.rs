@@ -192,6 +192,12 @@ pub fn run() {
             // Credential expiry
             commands::vault::cmd_set_credential_expiry,
             commands::vault::cmd_get_expiring_credentials,
+            // Hardware & software inventory collector
+            commands::collector::cmd_collect_inventory,
+            commands::collector::cmd_list_inventory_snapshots,
+            commands::collector::cmd_get_inventory_snapshot,
+            commands::collector::cmd_delete_inventory_snapshot,
+            commands::collector::cmd_diff_inventory_snapshots,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WARDEN");

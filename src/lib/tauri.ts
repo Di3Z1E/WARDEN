@@ -493,6 +493,29 @@ export const scanSubnet = (input: {
 export const cancelScan = (scanId: string) =>
   invoke<void>("cmd_cancel_scan", { scanId });
 
+// ── Inventory collector ───────────────────────────────────────────────────────
+
+import type {
+  InventorySnapshot,
+  SnapshotMeta,
+  InventoryDiff,
+} from "../types";
+
+export const collectInventory = (machineId: string, platform: string) =>
+  invoke<InventorySnapshot>("cmd_collect_inventory", { machineId, platform });
+
+export const listInventorySnapshots = (machineId: string) =>
+  invoke<SnapshotMeta[]>("cmd_list_inventory_snapshots", { machineId });
+
+export const getInventorySnapshot = (snapshotId: string) =>
+  invoke<InventorySnapshot>("cmd_get_inventory_snapshot", { snapshotId });
+
+export const deleteInventorySnapshot = (snapshotId: string) =>
+  invoke<void>("cmd_delete_inventory_snapshot", { snapshotId });
+
+export const diffInventorySnapshots = (fromId: string, toId: string) =>
+  invoke<InventoryDiff>("cmd_diff_inventory_snapshots", { fromId, toId });
+
 // ── Network / diagnostics ─────────────────────────────────────────────────────
 
 export const verifyOsAndResetPassword = (

@@ -14,6 +14,7 @@ import CertMonitor from "../CertMonitor/CertMonitor";
 import MonitoringPanel from "../Monitoring/MonitoringPanel";
 import HttpMonitorPanel from "../HttpMonitor/HttpMonitor";
 import NetworkScanner from "../NetworkScanner/NetworkScanner";
+import InventoryCollector from "../InventoryCollector/InventoryCollector";
 
 export default function Modals() {
   const { modal, closeModal } = useUiStore();
@@ -41,6 +42,7 @@ export default function Modals() {
   if (modal === "monitoring")    return <MonitoringPanel onClose={closeModal} />;
   if (modal === "http-monitor")  return <HttpMonitorPanel onClose={closeModal} />;
   if (modal === "scanner")       return <NetworkScanner onClose={closeModal} />;
+  if (modal === "inventory-collector") return <InventoryCollector onClose={closeModal} />;
 
   return null;
 }

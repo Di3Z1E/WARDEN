@@ -276,6 +276,66 @@ export interface ScanHost {
   latency_ms: number;
 }
 
+// ── Inventory collector (hardware & software) ─────────────────────────────────
+
+export interface DiskInfo {
+  model: string | null;
+  size_gb: number | null;
+}
+
+export interface HardwareSnapshot {
+  hostname: string | null;
+  manufacturer: string | null;
+  model: string | null;
+  os: string | null;
+  os_version: string | null;
+  cpu: string | null;
+  cpu_cores: number | null;
+  ram_mb: number | null;
+  disks: DiskInfo[];
+}
+
+export interface SoftwareEntry {
+  name: string;
+  version: string | null;
+  vendor: string | null;
+}
+
+export interface InventorySnapshot {
+  id: string;
+  machine_id: string;
+  collected_at: string;
+  hardware: HardwareSnapshot;
+  software: SoftwareEntry[];
+}
+
+export interface SnapshotMeta {
+  id: string;
+  machine_id: string;
+  collected_at: string;
+  software_count: number;
+  os: string | null;
+}
+
+export interface SoftwareChange {
+  name: string;
+  old_version: string | null;
+  new_version: string | null;
+}
+
+export interface HardwareChange {
+  field: string;
+  old_value: string | null;
+  new_value: string | null;
+}
+
+export interface InventoryDiff {
+  software_added: SoftwareEntry[];
+  software_removed: SoftwareEntry[];
+  software_changed: SoftwareChange[];
+  hardware_changes: HardwareChange[];
+}
+
 // ── API response wrapper ──────────────────────────────────────────────────────
 
 export interface CmdError {

@@ -171,7 +171,22 @@ CREATE TABLE IF NOT EXISTS http_monitors (
 );
 "#;
 
-const MIGRATIONS: &[(i64, &str)] = &[(1, M1), (2, M2), (3, M3), (4, M4)];
+// ── Migration 5 — Hardware & software inventory snapshots ─────────────────────
+
+const M5: &str = r#"
+CREATE TABLE IF NOT EXISTS inventory_snapshots (
+    id            TEXT PRIMARY KEY,
+    machine_id    TEXT NOT NULL REFERENCES machines(id) ON DELETE CASCADE,
+    collected_at  TEXT NOT NULL,
+    hardware_json TEXT NOT NULL,
+    software_json TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_inventory_snapshots_machine
+    ON inventory_snapshots(machine_id, collected_at);
+"#;
+
+const MIGRATIONS: &[(i64, &str)] = &[(1, M1), (2, M2), (3, M3), (4, M4), (5, M5)];
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
