@@ -94,7 +94,9 @@ export default function LoginModal() {
 
   async function handleOsVerify(e: React.FormEvent) {
     e.preventDefault();
-    if (!osUsername || !osPassword || !username) return;
+    // OS password may be left blank — the backend allows that only when the
+    // Windows account genuinely has no password and matches the current user.
+    if (!osUsername || !username) return;
     setForgotError(null);
     setForgotLoading(true);
     try {
@@ -377,6 +379,10 @@ export default function LoginModal() {
                           {showOsPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
+                      <p className="text-[10px] text-muted mt-1.5 leading-relaxed">
+                        Leave blank only if this Windows account has no password. It must be the
+                        account you are currently signed in to Windows as.
+                      </p>
                     </div>
 
                     {forgotError && (
@@ -388,7 +394,7 @@ export default function LoginModal() {
 
                     <button
                       type="submit"
-                      disabled={forgotLoading || !osUsername || !osPassword || !username}
+                      disabled={forgotLoading || !osUsername || !username}
                       className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm py-2.5 rounded-lg transition-colors font-medium shadow-lg shadow-accent/20"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
@@ -489,7 +495,7 @@ export default function LoginModal() {
             <span className="w-1.5 h-1.5 rounded-full bg-success status-dot-blink" />
             SYSTEM ONLINE
           </div>
-          <span className="font-mono tracking-wider">v0.7.0</span>
+          <span className="font-mono tracking-wider">v0.7.1</span>
           <span className="font-mono tabular-nums">
             {time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </span>

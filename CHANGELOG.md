@@ -11,6 +11,18 @@ Remaining v0.7 Infrastructure Management items — IPMI/iDRAC, vSphere/ESXi, Doc
 
 ---
 
+## [0.7.1] — 2026-07-02
+
+### Changed
+- **Password recovery now works for passwordless Windows accounts** — the "Forgot password?" flow previously required a non-empty Windows password and silently failed for accounts that have none. It now handles both cases safely:
+  - If the Windows account **has** a password, it is verified via `LogonUserW` exactly as before, and a blank entry is **rejected** (no bypass).
+  - If the account genuinely has **no** password, the reset is allowed — but only when the named account is the one you are **currently signed in to Windows as** (checked via `GetUserNameW`), so an unrelated passwordless local account can't be used to hijack the reset.
+  - The no-password case is detected without ever accepting a blank credential: a blank-password account fails `LogonUserW` with `ERROR_ACCOUNT_RESTRICTION` under the default policy, whereas a password-protected account fails with `ERROR_LOGON_FAILURE`.
+  - No data is destroyed — the reset is the same in-place `app_users` password-hash update.
+- Login screen: the OS-password field may now be left blank, with inline guidance explaining exactly when that is allowed.
+
+---
+
 ## [0.7.0] — 2026-07-02
 
 Opens the **Infrastructure Management** milestone.

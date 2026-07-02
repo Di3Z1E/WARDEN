@@ -1,6 +1,6 @@
 [package]
 name = "warden"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2021"
 default-run = "warden"
 
@@ -96,6 +96,7 @@ windows = { version = "0.62", features = [
     "Win32_Security",
     "Win32_Security_Credentials",
     "Win32_System_Memory",
+    "Win32_System_WindowsProgramming",
     "Win32_Security_Cryptography",
 ] }
 

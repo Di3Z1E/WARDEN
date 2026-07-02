@@ -115,40 +115,119 @@ pub async fn cmd_net_list_dir(
 
 // ── OS credential verification + WARDEN password reset ───────────────────────
 
+/// Outcome of probing a local Windows account with a candidate password.
+pub enum OsAuth {
+    /// A non-empty password was supplied and it logged on successfully.
+    VerifiedWithPassword,
+    /// The account genuinely has no password set.
+    NoPassword,
+    /// The account has a password and the supplied one did not match
+    /// (this also covers "left blank but a password exists").
+    WrongPassword,
+    /// Some other failure (account not found, disabled, restricted, …).
+    Failed(u32),
+}
+
 #[cfg(target_os = "windows")]
-fn verify_windows_creds(username: &str, password: &str) -> bool {
-    use windows::Win32::Foundation::CloseHandle;
+mod os_auth {
+    use windows::core::{PCWSTR, PWSTR};
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::Security::{
         LogonUserW, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT,
     };
-    use windows::core::PCWSTR;
 
-    let user_w: Vec<u16> = username.encode_utf16().chain(Some(0)).collect();
-    let pass_w: Vec<u16> = password.encode_utf16().chain(Some(0)).collect();
-    let domain_w: Vec<u16> = ".".encode_utf16().chain(Some(0)).collect();
+    use super::OsAuth;
 
-    let mut token = windows::Win32::Foundation::HANDLE::default();
-    let ok = unsafe {
-        LogonUserW(
-            PCWSTR(user_w.as_ptr()),
-            PCWSTR(domain_w.as_ptr()),
-            PCWSTR(pass_w.as_ptr()),
-            LOGON32_LOGON_INTERACTIVE,
-            LOGON32_PROVIDER_DEFAULT,
-            &mut token,
-        )
-    };
-    if ok.is_ok() {
-        unsafe { let _ = CloseHandle(token); }
-        true
-    } else {
-        false
+    // Win32 error codes (winerror.h).
+    const ERROR_LOGON_FAILURE: u32 = 1326; // password wrong
+    const ERROR_ACCOUNT_RESTRICTION: u32 = 1327; // e.g. blank password blocked by policy
+
+    fn to_w(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    /// Attempt an interactive logon. Returns Ok(()) on success, or the low-word
+    /// Win32 error code on failure.
+    fn try_logon(username: &str, password: &str) -> Result<(), u32> {
+        let user_w = to_w(username);
+        let pass_w = to_w(password);
+        let domain_w = to_w(".");
+        let mut token = HANDLE::default();
+        let res = unsafe {
+            LogonUserW(
+                PCWSTR(user_w.as_ptr()),
+                PCWSTR(domain_w.as_ptr()),
+                PCWSTR(pass_w.as_ptr()),
+                LOGON32_LOGON_INTERACTIVE,
+                LOGON32_PROVIDER_DEFAULT,
+                &mut token,
+            )
+        };
+        match res {
+            Ok(()) => {
+                unsafe {
+                    let _ = CloseHandle(token);
+                }
+                Ok(())
+            }
+            Err(e) => Err((e.code().0 as u32) & 0xFFFF),
+        }
+    }
+
+    /// Probe an account. A blank `password` is used to detect the no-password case:
+    /// with the default "limit blank password use" policy, a blank-password account
+    /// fails logon with ERROR_ACCOUNT_RESTRICTION, whereas a password-protected
+    /// account fails with ERROR_LOGON_FAILURE — letting us tell them apart without
+    /// ever accepting a blank password when a real one exists.
+    pub fn check(username: &str, password: &str) -> OsAuth {
+        match try_logon(username, password) {
+            Ok(()) => {
+                if password.is_empty() {
+                    OsAuth::NoPassword
+                } else {
+                    OsAuth::VerifiedWithPassword
+                }
+            }
+            Err(code) => {
+                if password.is_empty() {
+                    match code {
+                        ERROR_ACCOUNT_RESTRICTION => OsAuth::NoPassword,
+                        ERROR_LOGON_FAILURE => OsAuth::WrongPassword,
+                        other => OsAuth::Failed(other),
+                    }
+                } else if code == ERROR_LOGON_FAILURE {
+                    OsAuth::WrongPassword
+                } else {
+                    OsAuth::Failed(code)
+                }
+            }
+        }
+    }
+
+    /// The account name of the user the current process is running as.
+    pub fn current_user() -> Option<String> {
+        use windows::Win32::System::WindowsProgramming::GetUserNameW;
+        // UNLEN (256) + null terminator is the documented maximum.
+        let mut buf = vec![0u16; 257];
+        let mut size: u32 = buf.len() as u32;
+        let ok = unsafe { GetUserNameW(Some(PWSTR(buf.as_mut_ptr())), &mut size) };
+        if ok.is_err() {
+            return None;
+        }
+        let len = (size as usize).saturating_sub(1).min(buf.len());
+        Some(String::from_utf16_lossy(&buf[..len]))
     }
 }
 
 #[cfg(not(target_os = "windows"))]
-fn verify_windows_creds(_username: &str, _password: &str) -> bool {
-    false
+mod os_auth {
+    use super::OsAuth;
+    pub fn check(_username: &str, _password: &str) -> OsAuth {
+        OsAuth::Failed(0)
+    }
+    pub fn current_user() -> Option<String> {
+        None
+    }
 }
 
 #[tauri::command]
@@ -168,15 +247,63 @@ pub async fn cmd_verify_os_and_reset_password(
 
     let os_user = os_username.clone();
     let os_pass = os_password.clone();
-    let verified = tokio::task::spawn_blocking(move || verify_windows_creds(&os_user, &os_pass))
-        .await
-        .unwrap_or(false);
+    let (outcome, current) = tokio::task::spawn_blocking(move || {
+        (os_auth::check(&os_user, &os_pass), os_auth::current_user())
+    })
+    .await
+    .map_err(|_| CmdError {
+        code: "INTERNAL_ERROR",
+        message: "Windows verification task failed".into(),
+    })?;
 
-    if !verified {
-        return Err(CmdError {
-            code: "AUTH_FAILED",
-            message: "Windows credential verification failed. Check your OS username and password.".into(),
-        });
+    match outcome {
+        // A password was supplied and it checked out — normal path.
+        OsAuth::VerifiedWithPassword => {}
+
+        // The account genuinely has no password. Allow the reset, but only for the
+        // account the user is currently signed in to Windows as — otherwise any
+        // unrelated passwordless local account could be used to hijack the reset.
+        OsAuth::NoPassword => {
+            let named = os_username.rsplit('\\').next().unwrap_or(&os_username);
+            let is_current_user = current
+                .as_deref()
+                .map(|c| c.eq_ignore_ascii_case(named))
+                .unwrap_or(false);
+            if !is_current_user {
+                return Err(CmdError {
+                    code: "OS_USER_MISMATCH",
+                    message: "This Windows account has no password, so identity can only be \
+                              confirmed for the account you are currently signed in to Windows \
+                              as. Sign in as that account, or ask another WARDEN admin to reset \
+                              your password."
+                        .into(),
+                });
+            }
+        }
+
+        // A password exists but the supplied one was wrong (or left blank) — never
+        // bypass verification when the account actually has a password.
+        OsAuth::WrongPassword => {
+            return Err(CmdError {
+                code: "AUTH_FAILED",
+                message: if os_password.is_empty() {
+                    "This Windows account has a password. Please enter it to continue.".into()
+                } else {
+                    "Windows credential verification failed. Check your OS username and password."
+                        .into()
+                },
+            });
+        }
+
+        OsAuth::Failed(code) => {
+            return Err(CmdError {
+                code: "AUTH_FAILED",
+                message: format!(
+                    "Windows verification failed (error {code}). Check the OS username and that \
+                     the account is enabled."
+                ),
+            });
+        }
     }
 
     let new_hash = crate::iam::hash_password(&new_password)

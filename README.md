@@ -7,7 +7,7 @@
 <br/>
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D4?style=for-the-badge&logo=windows&labelColor=1a1a1a)](https://www.microsoft.com/windows)
-[![Version](https://img.shields.io/badge/version-0.7.0-60a5fa?style=for-the-badge&labelColor=1a1a1a)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.1-60a5fa?style=for-the-badge&labelColor=1a1a1a)](CHANGELOG.md)
 [![Tauri](https://img.shields.io/badge/Tauri-v2-FFC131?style=for-the-badge&logo=tauri&labelColor=1a1a1a)](https://tauri.app)
 [![Rust](https://img.shields.io/badge/Rust-1.87-CE422B?style=for-the-badge&logo=rust&labelColor=1a1a1a)](https://www.rust-lang.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&labelColor=1a1a1a)](https://react.dev)
@@ -180,8 +180,8 @@ npm run tauri build
 Outputs in `src-tauri/target/release/`:
 ```
 warden.exe                                    <- portable, no install needed
-bundle/nsis/WARDEN_0.7.0_x64-setup.exe       <- NSIS installer
-bundle/msi/WARDEN_0.7.0_x64_en-US.msi        <- MSI package
+bundle/nsis/WARDEN_0.7.1_x64-setup.exe       <- NSIS installer
+bundle/msi/WARDEN_0.7.1_x64_en-US.msi        <- MSI package
 ```
 
 App data is stored in `%APPDATA%\com.stratza.warden\`. The portable exe is fully self-contained; copy it to any Windows 10/11 machine and run.
@@ -247,6 +247,7 @@ All roles can edit their own username and password via **My Account** (click you
 | **v0.6** | Network visibility: HTTP monitor, subnet scanner, credential expiry | ✅ Shipped |
 | **v0.6.1** | Hardening: password-reset fix, audit-chain coverage, recon RBAC, background monitor daemon | ✅ Shipped |
 | **v0.7.0** | Infrastructure management (opened): hardware/software inventory collector with snapshots & diff | ✅ Shipped |
+| **v0.7.1** | Password recovery works for passwordless Windows accounts (safely, no data loss) | ✅ Shipped |
 | **v0.7.x** | Infrastructure management (continued): IPMI/iDRAC, vSphere, Docker, LDAP/AD browser, multi-user server | 🔄 In progress |
 
 ---
