@@ -9,6 +9,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ---
 
+## [0.6.1] — 2026-07-02
+
+### Fixed
+- **Password reset broken** — `cmd_verify_os_and_reset_password` targeted a non-existent `users` table (real table is `app_users`), so the "Forgot password?" flow always failed with `NOT_FOUND` after successful Windows credential verification. Now updates the correct table.
+- **Stale version label** — login screen footer showed `v0.1.0`; now reflects the real app version.
+
+### Security
+- **Audit hash chain now covers `target` and `detail`** — the tamper-evident SHA-256 chain previously hashed only id/ts/actor/action/result, leaving the target and detail columns unprotected. Both are now folded into each record's hash.
+- **Authorization tightened on network recon** — `cmd_scan_subnet`, `cmd_cancel_scan`, and the HTTP-monitor commands now enforce the Operator/Admin role. Their `require_operator` guard previously only checked that *a* user was logged in, letting Auditor/ReadOnly accounts run subnet scans and HTTP probes.
+
+### Added
+- **Background liveness-monitor daemon** — a Tokio task spawned at startup probes every enabled `monitor_rule` on its configured interval, records state transitions, and emits `monitoring:status_change` events plus optional desktop notifications. Host-up/down alerts now fire even when the Monitoring panel is closed (previously checks ran only while the panel was open).
+
+---
+
 ## [0.6.0] — 2026-06-30
 
 ### Added

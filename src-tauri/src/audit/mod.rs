@@ -47,7 +47,16 @@ pub fn log(
     let ts = Utc::now().to_rfc3339();
 
     let prev_hash = last_hash(conn).unwrap_or_default();
-    let hash = compute_hash(&prev_hash, &id, &ts, actor, action, result.as_str());
+    let hash = compute_hash(
+        &prev_hash,
+        &id,
+        &ts,
+        actor,
+        action,
+        target,
+        result.as_str(),
+        detail,
+    );
 
     conn.execute(
         "INSERT INTO audit_events(id,ts,actor,action,target,result,detail,hash_prev)
@@ -68,19 +77,31 @@ fn last_hash(conn: &Connection) -> Option<String> {
     .flatten()
 }
 
-fn compute_hash(prev: &str, id: &str, ts: &str, actor: &str, action: &str, result: &str) -> String {
+#[allow(clippy::too_many_arguments)]
+fn compute_hash(
+    prev: &str,
+    id: &str,
+    ts: &str,
+    actor: &str,
+    action: &str,
+    target: Option<&str>,
+    result: &str,
+    detail: Option<&str>,
+) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(prev.as_bytes());
-    hasher.update(b"|");
-    hasher.update(id.as_bytes());
-    hasher.update(b"|");
-    hasher.update(ts.as_bytes());
-    hasher.update(b"|");
-    hasher.update(actor.as_bytes());
-    hasher.update(b"|");
-    hasher.update(action.as_bytes());
-    hasher.update(b"|");
-    hasher.update(result.as_bytes());
+    for field in [
+        prev,
+        id,
+        ts,
+        actor,
+        action,
+        target.unwrap_or(""),
+        result,
+        detail.unwrap_or(""),
+    ] {
+        hasher.update(field.as_bytes());
+        hasher.update(b"|");
+    }
     hex::encode(hasher.finalize())
 }
 

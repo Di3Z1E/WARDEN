@@ -11,12 +11,18 @@ use crate::{
 };
 
 fn require_operator(state: &AppState) -> Result<(), CmdError> {
-    state
+    let user = state
         .current_user
         .lock()
         .unwrap()
         .clone()
         .ok_or_else(|| CmdError { code: "UNAUTHENTICATED", message: "Not logged in".into() })?;
+    if !user.role.can_connect() {
+        return Err(CmdError {
+            code: "FORBIDDEN",
+            message: "Operator or Admin role required".into(),
+        });
+    }
     Ok(())
 }
 

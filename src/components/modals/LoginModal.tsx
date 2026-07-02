@@ -489,7 +489,7 @@ export default function LoginModal() {
             <span className="w-1.5 h-1.5 rounded-full bg-success status-dot-blink" />
             SYSTEM ONLINE
           </div>
-          <span className="font-mono tracking-wider">v0.1.0</span>
+          <span className="font-mono tracking-wider">v0.6.1</span>
           <span className="font-mono tabular-nums">
             {time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </span>

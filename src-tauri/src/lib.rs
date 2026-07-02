@@ -69,6 +69,12 @@ pub fn run() {
             };
 
             app.manage(state);
+
+            // Background liveness-monitor daemon: probes enabled monitor rules on
+            // their interval and emits alerts even when the UI panel is closed.
+            let daemon_handle = app.handle().clone();
+            tauri::async_runtime::spawn(monitoring::run_daemon(daemon_handle));
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

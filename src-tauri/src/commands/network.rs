@@ -185,7 +185,7 @@ pub async fn cmd_verify_os_and_reset_password(
     let db = state.db.lock().unwrap();
     let rows = db
         .execute(
-            "UPDATE users SET password_hash = ?1, updated_at = datetime('now') \
+            "UPDATE app_users SET password_hash = ?1, updated_at = datetime('now') \
              WHERE username = ?2 AND role = 'Admin'",
             rusqlite::params![new_hash, warden_username],
         )

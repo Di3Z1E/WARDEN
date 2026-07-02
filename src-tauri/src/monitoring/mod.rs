@@ -137,6 +137,26 @@ pub fn get_all_latest_statuses(conn: &Connection) -> Result<Vec<MonitorEvent>, A
     Ok(events)
 }
 
+pub fn list_enabled_rules(conn: &Connection) -> Result<Vec<MonitorRule>, AppError> {
+    let mut stmt = conn.prepare(
+        "SELECT machine_id, check_interval_secs, enabled, notify_desktop, created_at
+         FROM monitor_rules WHERE enabled=1",
+    )?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok(MonitorRule {
+                machine_id: r.get(0)?,
+                check_interval_secs: r.get(1)?,
+                enabled: r.get::<_, i64>(2)? != 0,
+                notify_desktop: r.get::<_, i64>(3)? != 0,
+                created_at: r.get(4)?,
+            })
+        })?
+        .filter_map(|r| r.ok())
+        .collect();
+    Ok(rows)
+}
+
 pub fn get_rule(conn: &Connection, machine_id: &str) -> Result<Option<MonitorRule>, AppError> {
     match conn.query_row(
         "SELECT machine_id, check_interval_secs, enabled, notify_desktop, created_at
@@ -189,6 +209,101 @@ pub fn upsert_rule(
     }
 
     get_rule(conn, machine_id)?.ok_or_else(|| AppError::Other("Rule not found after upsert".into()))
+}
+
+// ── Background monitor daemon ─────────────────────────────────────────────────
+
+/// Long-running task spawned at startup. Every tick it probes each enabled
+/// monitor rule whose interval has elapsed, records state transitions, and
+/// emits `monitoring:status_change` (plus an optional desktop notification)
+/// so alerts fire even when the Monitoring panel is closed.
+pub async fn run_daemon(app: tauri::AppHandle) {
+    use std::collections::HashMap;
+    use tauri::{Emitter, Manager};
+
+    // Fixed poll granularity; per-rule intervals are honoured via `last_run`.
+    const TICK: Duration = Duration::from_secs(10);
+    let mut last_run: HashMap<String, Instant> = HashMap::new();
+
+    loop {
+        tokio::time::sleep(TICK).await;
+
+        // 1. Collect the rules that are due (DB lock held only briefly, no await).
+        let due: Vec<(String, String, u16)> = {
+            let state = app.state::<crate::AppState>();
+            let conn = state.db.lock().unwrap();
+            let rules = match list_enabled_rules(&conn) {
+                Ok(r) => r,
+                Err(_) => continue,
+            };
+            let now = Instant::now();
+            rules
+                .into_iter()
+                .filter_map(|rule| {
+                    let interval = rule.check_interval_secs.max(5) as u64;
+                    let is_due = last_run
+                        .get(&rule.machine_id)
+                        .map(|t| now.duration_since(*t).as_secs() >= interval)
+                        .unwrap_or(true);
+                    if !is_due {
+                        return None;
+                    }
+                    let (host, port) = resolve_check_target(&conn, &rule.machine_id)?;
+                    Some((rule.machine_id, host, port))
+                })
+                .collect()
+        };
+
+        // 2. Probe each due target (async, no locks held).
+        for (machine_id, host, port) in due {
+            last_run.insert(machine_id.clone(), Instant::now());
+            let (is_up, latency_ms) = check_tcp(&host, port, 5).await;
+
+            let (prev_state, machine_name, notify) = {
+                let state = app.state::<crate::AppState>();
+                let conn = state.db.lock().unwrap();
+                let prev = get_latest_state(&conn, &machine_id);
+                let _ = record_event(&conn, &machine_id, is_up, latency_ms);
+                let name = inventory::get_machine(&conn, &machine_id)
+                    .map(|m| m.name)
+                    .unwrap_or_default();
+                let notify = get_rule(&conn, &machine_id)
+                    .ok()
+                    .flatten()
+                    .map(|r| r.notify_desktop)
+                    .unwrap_or(false);
+                (prev, name, notify)
+            };
+
+            let new_state = if is_up { "up" } else { "down" };
+            if prev_state.as_deref() != Some(new_state) {
+                app.emit(
+                    "monitoring:status_change",
+                    serde_json::json!({
+                        "machine_id": machine_id,
+                        "machine_name": machine_name,
+                        "is_up": is_up,
+                    }),
+                )
+                .ok();
+
+                if notify {
+                    use tauri_plugin_notification::NotificationExt;
+                    let body = if is_up {
+                        format!("{machine_name} is back online")
+                    } else {
+                        format!("{machine_name} is offline")
+                    };
+                    app.notification()
+                        .builder()
+                        .title("WARDEN Alert")
+                        .body(&body)
+                        .show()
+                        .ok();
+                }
+            }
+        }
+    }
 }
 
 // ── Ansible YAML export ───────────────────────────────────────────────────────
