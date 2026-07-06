@@ -2872,7 +2872,7 @@ checksum = "ae8e22120c32fb4d19ec55fba35015f57095cd95a2e3b732e44457f5915b2ee8"
 dependencies = [
  "num-integer",
  "num-traits",
- "rand 0.10.1",
+ "rand 0.10.2",
  "rand_core 0.10.1",
 ]
 
@@ -4054,7 +4054,7 @@ dependencies = [
  "delegate",
  "futures",
  "log",
- "rand 0.10.1",
+ "rand 0.10.2",
  "sha2 0.11.0",
  "thiserror 2.0.18",
  "tokio",
@@ -4270,7 +4270,7 @@ dependencies = [
  "pkcs8",
  "primefield",
  "primeorder",
- "rand 0.10.1",
+ "rand 0.10.2",
  "rand_core 0.10.1",
  "rc2",
  "rfc6979",
@@ -4349,7 +4349,7 @@ dependencies = [
  "picky-asn1",
  "picky-asn1-der",
  "picky-asn1-x509",
- "rand 0.10.1",
+ "rand 0.10.2",
  "rand_core 0.10.1",
  "serde",
  "sha1 0.11.0",
@@ -4820,9 +4820,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.1"
+version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2e8e8bcc7961af1fdac401278c6a831614941f6164ee3bf4ce61b7edb162207"
+checksum = "c7f5fa3a058cd35567ef9bfa5e75732bee0f9e4c55fa90477bef2dfcdbc4be80"
 dependencies = [
  "chacha20 0.10.1",
  "getrandom 0.4.3",
@@ -5145,7 +5145,7 @@ dependencies = [
  "pkcs5",
  "pkcs8",
  "polyval 0.7.1",
- "rand 0.10.1",
+ "rand 0.10.2",
  "rand_core 0.10.1",
  "rsa",
  "russh-cryptovec",
@@ -5966,7 +5966,7 @@ dependencies = [
  "pkcs8",
  "primefield",
  "primeorder",
- "rand 0.10.1",
+ "rand 0.10.2",
  "rand_core 0.10.1",
  "rsa",
  "rustcrypto-ff",
@@ -7123,7 +7123,7 @@ dependencies = [
 
 [[package]]
 name = "warden"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "aes-gcm 0.10.3",
  "anyhow",
@@ -7143,7 +7143,7 @@ dependencies = [
  "ironrdp-session",
  "ironrdp-tokio",
  "log",
- "rand 0.10.1",
+ "rand 0.10.2",
  "reqwest 0.12.28",
  "rusqlite",
  "russh",
