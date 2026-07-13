@@ -77,7 +77,7 @@ ironrdp-pdu = "0.8"
 ironrdp-session = "0.10"
 ironrdp-tokio = { version = "0.9", features = ["reqwest"] }
 ironrdp-graphics = "0.8"
-ironrdp-input = "0.6"
+ironrdp-input = "0.7"
 ironrdp-async = "0.9"
 
 # TLS (for RDP)
