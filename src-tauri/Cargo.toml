@@ -74,7 +74,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 # RDP
 ironrdp-connector = "0.9"
 ironrdp-pdu = "0.8"
-ironrdp-session = "0.10"
+ironrdp-session = "0.11"
 ironrdp-tokio = { version = "0.9", features = ["reqwest"] }
 ironrdp-graphics = "0.8"
 ironrdp-input = "0.6"
